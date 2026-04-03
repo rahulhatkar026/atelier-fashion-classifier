@@ -1,0 +1,22 @@
+[
+  {
+    "filename": "image001.jpg",
+    "garment_type": "Dress",
+    "style": "Bohemian",
+    "material": "Cotton",
+    "color_palette": "White, Brown",
+    "pattern": "Floral",
+    "season": "Spring/Summer",
+    "occasion": "Casual"
+  },
+  {
+    "filename": "image002.jpg",
+    "garment_type": "Jacket",
+    "style": "Streetwear",
+    "material": "Denim",
+    "color_palette": "Blue",
+    "pattern": "Solid",
+    "season": "Autumn/Winter",
+    "occasion": "Casual"
+  }
+]

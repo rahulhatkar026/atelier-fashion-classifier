@@ -1,0 +1,640 @@
+{% extends "garments/base.html" %}
+{% block title %}{{ garment.garment_type|default:"Garment" }} — ATELIER{% endblock %}
+
+{% block extra_head %}
+<style>
+  .detail-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2.5rem 2.5rem;
+  }
+
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .breadcrumb a { color: var(--muted); text-decoration: none; }
+  .breadcrumb a:hover { color: var(--accent); }
+  .breadcrumb svg { color: var(--border); }
+
+  .detail-layout {
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    gap: 3rem;
+    align-items: start;
+  }
+
+  /* ── IMAGE PANEL ── */
+  .image-panel {
+    position: sticky;
+    top: 80px;
+  }
+
+  .main-image-wrap {
+    aspect-ratio: 3/4;
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--bone);
+    position: relative;
+  }
+
+  .main-image-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .image-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  .img-meta {
+    margin-top: 0.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* ── INFO PANEL ── */
+  .info-panel {}
+
+  .garment-headline {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .garment-headline h1 {
+    font-size: 2.6rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .garment-headline .style-line {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ── SECTION ── */
+  .info-section {
+    margin-bottom: 1.8rem;
+  }
+
+  .info-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+  }
+
+  .info-section-title h3 {
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+  }
+
+  .ai-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .designer-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ink);
+    flex-shrink: 0;
+  }
+
+  /* ── ATTRIBUTE GRID ── */
+  .attr-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem 1.5rem;
+  }
+
+  .attr-item {}
+
+  .attr-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.15rem;
+  }
+
+  .attr-value {
+    font-size: 0.92rem;
+    color: var(--ink);
+  }
+
+  /* ── COLOR SWATCHES ── */
+  .color-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .color-swatch {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0.6rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+  }
+
+  .swatch-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.15);
+    flex-shrink: 0;
+  }
+
+  .swatch-name {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+
+  /* ── DESCRIPTION BOX ── */
+  .description-box {
+    background: var(--surface);
+    border-left: 3px solid var(--accent);
+    padding: 1rem 1.2rem;
+    border-radius: 0 4px 4px 0;
+  }
+
+  .description-box p {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.05rem;
+    font-style: italic;
+    line-height: 1.7;
+    color: var(--ink);
+  }
+
+  /* ── LOCATION CARD ── */
+  .location-card {
+    display: flex;
+    gap: 1rem;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1rem;
+    align-items: center;
+  }
+
+  .location-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--bone);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .location-text {}
+  .location-primary {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .location-secondary {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  /* ── ANNOTATION FORM ── */
+  .annotation-form {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.2rem;
+  }
+
+  .tags-input-wrap {
+    min-height: 42px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 0.4rem 0.6rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+    cursor: text;
+    transition: border-color 0.15s;
+    background: var(--white);
+  }
+
+  .tags-input-wrap:focus-within { border-color: var(--accent); }
+
+  .tag-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+    padding: 0.2rem 0.55rem;
+    border-radius: 2px;
+  }
+
+  .tag-pill button {
+    background: none;
+    border: none;
+    color: var(--warm-mid);
+    cursor: pointer;
+    font-size: 0.75rem;
+    padding: 0;
+    line-height: 1;
+  }
+  .tag-pill button:hover { color: white; }
+
+  .tag-input {
+    border: none;
+    outline: none;
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.9rem;
+    flex: 1;
+    min-width: 100px;
+    background: transparent;
+    color: var(--ink);
+    padding: 0.1rem 0.2rem;
+  }
+
+  .save-status {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    color: var(--success);
+    display: none;
+  }
+
+  /* ── TREND BADGE ── */
+  .trend-box {
+    background: linear-gradient(135deg, var(--ink), #2a2a2a);
+    color: var(--paper);
+    border-radius: 4px;
+    padding: 1rem 1.2rem;
+  }
+
+  .trend-box .trend-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--warm-mid);
+    margin-bottom: 0.4rem;
+  }
+
+  .trend-box p {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--paper);
+  }
+
+  /* ── ERROR STATE ── */
+  .error-banner {
+    background: rgba(155,35,53,0.08);
+    border: 1px solid rgba(155,35,53,0.25);
+    border-radius: 4px;
+    padding: 0.75rem 1rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--danger);
+    letter-spacing: 0.04em;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="detail-page">
+  <!-- Breadcrumb -->
+  <div class="breadcrumb">
+    <a href="{% url 'library' %}">Library</a>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+    <span>{{ garment.garment_type|default:"Garment Detail" }}</span>
+  </div>
+
+  <div class="detail-layout">
+
+    <!-- Left: Image -->
+    <div class="image-panel">
+      <div class="main-image-wrap">
+        <img src="{{ garment.image.url }}" alt="{{ garment.garment_type|default:'Garment' }}"/>
+      </div>
+
+      <div class="image-actions">
+        <button class="btn btn-ghost" onclick="reclassify({{ garment.pk }})" id="reclassifyBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          Re-classify
+        </button>
+        <button class="btn btn-danger" onclick="deleteGarment({{ garment.pk }})">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          Delete
+        </button>
+      </div>
+
+      <div class="img-meta">
+        <span class="label">{{ garment.original_filename }}</span>
+        <span class="label">{{ garment.uploaded_at|date:"M j, Y" }}</span>
+      </div>
+
+      {% if garment.classification_error and not garment.is_classified %}
+      <div class="error-banner mt-3">
+        ⚠ Classification error: {{ garment.classification_error }}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Right: Info -->
+    <div class="info-panel fade-in">
+
+      <!-- Headline -->
+      <div class="garment-headline">
+        <h1>{{ garment.garment_type|default:"Unclassified Garment" }}</h1>
+        <div class="style-line">
+          {{ garment.style|default:"Style unknown" }}
+          {% if garment.uploaded_by %} · {{ garment.uploaded_by }}{% endif %}
+          {% if garment.capture_year %} · {{ garment.capture_year }}{% endif %}
+        </div>
+
+        <div class="flex gap-2 mt-3 flex-wrap">
+          {% if garment.garment_type %}<span class="tag tag-type">{{ garment.garment_type }}</span>{% endif %}
+          {% if garment.season %}<span class="tag tag-ai">{{ garment.season }}</span>{% endif %}
+          {% if garment.occasion %}<span class="tag tag-ai">{{ garment.occasion }}</span>{% endif %}
+          {% if garment.pattern %}<span class="tag tag-ai">{{ garment.pattern }}</span>{% endif %}
+          {% for t in garment.get_designer_tags_list %}<span class="tag tag-designer">{{ t }}</span>{% endfor %}
+        </div>
+      </div>
+
+      <!-- AI Description -->
+      {% if garment.ai_description %}
+      <div class="info-section">
+        <div class="info-section-title">
+          <div class="ai-dot"></div>
+          <h3>AI Description</h3>
+        </div>
+        <div class="description-box">
+          <p>{{ garment.ai_description }}</p>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Attributes -->
+      <div class="info-section">
+        <div class="info-section-title">
+          <div class="ai-dot"></div>
+          <h3>Garment Attributes</h3>
+        </div>
+        <div class="attr-grid">
+          {% if garment.garment_type %}
+          <div class="attr-item">
+            <div class="attr-label">Type</div>
+            <div class="attr-value">{{ garment.garment_type }}</div>
+          </div>
+          {% endif %}
+          {% if garment.style %}
+          <div class="attr-item">
+            <div class="attr-label">Style</div>
+            <div class="attr-value">{{ garment.style }}</div>
+          </div>
+          {% endif %}
+          {% if garment.pattern %}
+          <div class="attr-item">
+            <div class="attr-label">Pattern</div>
+            <div class="attr-value">{{ garment.pattern }}</div>
+          </div>
+          {% endif %}
+          {% if garment.season %}
+          <div class="attr-item">
+            <div class="attr-label">Season</div>
+            <div class="attr-value">{{ garment.season }}</div>
+          </div>
+          {% endif %}
+          {% if garment.occasion %}
+          <div class="attr-item">
+            <div class="attr-label">Occasion</div>
+            <div class="attr-value">{{ garment.occasion }}</div>
+          </div>
+          {% endif %}
+          {% if garment.consumer_profile %}
+          <div class="attr-item">
+            <div class="attr-label">Consumer Profile</div>
+            <div class="attr-value">{{ garment.consumer_profile }}</div>
+          </div>
+          {% endif %}
+        </div>
+
+        {% if garment.material %}
+        <div class="attr-item mt-3">
+          <div class="attr-label">Material</div>
+          <div class="attr-value">{{ garment.material }}</div>
+        </div>
+        {% endif %}
+
+        {% if garment.color_palette %}
+        <div class="attr-item mt-3">
+          <div class="attr-label">Colour Palette</div>
+          <div class="color-swatches mt-1">
+            {% for color in garment.get_color_list %}
+            <div class="color-swatch">
+              <div class="swatch-dot" style="background:{{ color|lower }}"></div>
+              <span class="swatch-name">{{ color }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Location -->
+      {% if garment.country or garment.city or garment.continent %}
+      <div class="info-section">
+        <div class="info-section-title">
+          <div class="ai-dot"></div>
+          <h3>Location Context</h3>
+        </div>
+        <div class="location-card">
+          <div class="location-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          </div>
+          <div class="location-text">
+            <div class="location-primary">
+              {% if garment.city %}{{ garment.city }}{% if garment.country %}, {% endif %}{% endif %}{{ garment.country|default:"" }}
+            </div>
+            <div class="location-secondary">
+              {{ garment.continent|default:"" }}{% if garment.location_context %} · {{ garment.location_context }}{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Trend Notes -->
+      {% if garment.trend_notes %}
+      <div class="info-section">
+        <div class="info-section-title">
+          <div class="ai-dot"></div>
+          <h3>Trend Notes</h3>
+        </div>
+        <div class="trend-box">
+          <div class="trend-label">AI Trend Analysis</div>
+          <p>{{ garment.trend_notes }}</p>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Designer Annotations -->
+      <div class="info-section">
+        <div class="info-section-title">
+          <div class="designer-dot"></div>
+          <h3>Designer Annotations</h3>
+          <span class="ml-auto save-status" id="saveStatus">✓ Saved</span>
+        </div>
+        <div class="annotation-form">
+          <div class="form-field mb-4">
+            <label>Tags <span style="color:var(--muted);font-size:0.6rem;">(press Enter or comma to add)</span></label>
+            <div class="tags-input-wrap" id="tagsWrap" onclick="document.getElementById('tagInput').focus()">
+              {% for t in garment.get_designer_tags_list %}
+                <span class="tag-pill" data-tag="{{ t }}">
+                  {{ t }}
+                  <button type="button" onclick="removeTag('{{ t }}')" title="Remove">✕</button>
+                </span>
+              {% endfor %}
+              <input type="text" class="tag-input" id="tagInput" placeholder="Add tag…" autocomplete="off"/>
+            </div>
+          </div>
+          <div class="form-field">
+            <label>Notes & Observations</label>
+            <textarea id="notesInput" rows="4" placeholder="Add your observations, references, or insights…">{{ garment.designer_notes }}</textarea>
+          </div>
+          <div class="mt-3">
+            <button class="btn btn-primary" onclick="saveAnnotations()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              Save Annotations
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const garmentId = {{ garment.pk }};
+  const csrfToken = '{{ csrf_token }}';
+
+  // ── TAGS ──
+  let tags = [{% for t in garment.get_designer_tags_list %}"{{ t }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+
+  document.getElementById('tagInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      const val = this.value.trim().replace(/,$/, '');
+      if (val && !tags.includes(val)) {
+        tags.push(val);
+        renderTags();
+      }
+      this.value = '';
+    } else if (e.key === 'Backspace' && this.value === '' && tags.length > 0) {
+      tags.pop();
+      renderTags();
+    }
+  });
+
+  function removeTag(tag) {
+    tags = tags.filter(t => t !== tag);
+    renderTags();
+  }
+
+  function renderTags() {
+    const wrap = document.getElementById('tagsWrap');
+    const input = document.getElementById('tagInput');
+    // Remove old pills
+    wrap.querySelectorAll('.tag-pill').forEach(p => p.remove());
+    tags.forEach(t => {
+      const pill = document.createElement('span');
+      pill.className = 'tag-pill';
+      pill.dataset.tag = t;
+      pill.innerHTML = `${t}<button type="button" onclick="removeTag('${t}')" title="Remove">✕</button>`;
+      wrap.insertBefore(pill, input);
+    });
+  }
+
+  // ── SAVE ──
+  function saveAnnotations() {
+    const notes = document.getElementById('notesInput').value;
+    fetch(`/garment/${garmentId}/annotate/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken
+      },
+      body: JSON.stringify({ notes, tags })
+    }).then(r => r.json()).then(data => {
+      if (data.success) {
+        const s = document.getElementById('saveStatus');
+        s.style.display = 'inline';
+        setTimeout(() => s.style.display = 'none', 2000);
+      }
+    });
+  }
+
+  // ── RECLASSIFY ──
+  function reclassify(id) {
+    const btn = document.getElementById('reclassifyBtn');
+    btn.disabled = true;
+    btn.textContent = 'Classifying…';
+    fetch(`/garment/${id}/reclassify/`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrfToken }
+    }).then(r => r.json()).then(data => {
+      if (data.success) location.reload();
+      else { btn.disabled = false; btn.textContent = 'Re-classify'; alert('Error: ' + data.error); }
+    });
+  }
+
+  // ── DELETE ──
+  function deleteGarment(id) {
+    if (!confirm('Delete this garment from your library?')) return;
+    fetch(`/garment/${id}/delete/`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrfToken }
+    }).then(r => r.json()).then(data => {
+      if (data.success) window.location.href = '/';
+    });
+  }
+</script>
+{% endblock %}

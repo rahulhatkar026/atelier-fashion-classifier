@@ -1,0 +1,701 @@
+{% extends "garments/base.html" %}
+{% block title %}Library — ATELIER{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ── PAGE HEADER ── */
+  .page-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 2.5rem 0 1.5rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2rem;
+  }
+
+  .page-header-left h1 {
+    font-size: 3rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .stats-bar {
+    display: flex;
+    gap: 2rem;
+    margin-top: 0.75rem;
+  }
+
+  .stat {
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.8rem;
+    font-weight: 300;
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ── SEARCH BAR ── */
+  .search-area {
+    margin-bottom: 1.5rem;
+  }
+
+  .search-form {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .search-wrap {
+    flex: 1;
+    position: relative;
+  }
+
+  .search-wrap svg {
+    position: absolute;
+    left: 0.9rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .search-wrap input {
+    padding-left: 2.5rem;
+    font-size: 0.9rem;
+    height: 42px;
+  }
+
+  .search-btn {
+    height: 42px;
+    padding: 0 1.2rem;
+  }
+
+  /* ── LAYOUT CONTAINER ── */
+  .library-layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  /* ── SIDEBAR FILTERS ── */
+  .filters-sidebar {
+    position: sticky;
+    top: 80px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .filters-header {
+    padding: 1rem 1.2rem;
+    background: var(--ink);
+    color: var(--paper);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .filters-header h3 {
+    color: var(--paper);
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+  }
+
+  .clear-filters {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    color: var(--warm-mid);
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .clear-filters:hover { color: var(--paper); }
+
+  .filter-group {
+    padding: 1rem 1.2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .filter-group:last-child { border-bottom: none; }
+
+  .filter-group-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+  }
+
+  .filter-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .filter-chip {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.05em;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    cursor: pointer;
+    text-decoration: none;
+    color: var(--muted);
+    transition: all 0.15s;
+    background: var(--surface);
+    white-space: nowrap;
+  }
+
+  .filter-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .filter-chip.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+
+  /* ── ACTIVE FILTERS PILLS ── */
+  .active-filters-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.2rem;
+    align-items: center;
+  }
+
+  .active-filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.65rem;
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 2px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.06em;
+    text-decoration: none;
+  }
+
+  .active-filter-pill svg {
+    opacity: 0.6;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .active-filter-pill:hover svg { opacity: 1; }
+
+  /* ── GRID ── */
+  .grid-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+
+  .result-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+  }
+
+  .view-toggle {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  .view-btn {
+    padding: 0.35rem 0.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+
+  .view-btn.active, .view-btn:hover {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+
+  .garment-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1.25rem;
+  }
+
+  .garment-grid.list-view {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  /* ── GARMENT CARD ── */
+  .garment-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    transition: box-shadow 0.2s, transform 0.2s;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    animation: fadeIn 0.3s ease forwards;
+  }
+
+  .garment-card:hover {
+    box-shadow: 0 8px 28px var(--shadow-md);
+    transform: translateY(-3px);
+  }
+
+  .card-img-wrap {
+    position: relative;
+    aspect-ratio: 3/4;
+    overflow: hidden;
+    background: var(--bone);
+  }
+
+  .card-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+  }
+
+  .garment-card:hover .card-img-wrap img {
+    transform: scale(1.04);
+  }
+
+  .card-badge {
+    position: absolute;
+    top: 0.6rem;
+    left: 0.6rem;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.1em;
+    padding: 0.2rem 0.5rem;
+    text-transform: uppercase;
+  }
+
+  .card-unclassified {
+    background: var(--danger);
+  }
+
+  .card-body {
+    padding: 0.9rem;
+  }
+
+  .card-type {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    margin-bottom: 0.2rem;
+    color: var(--ink);
+  }
+
+  .card-style {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+  }
+
+  .card-colors {
+    display: flex;
+    gap: 3px;
+    flex-wrap: wrap;
+    margin-bottom: 0.6rem;
+  }
+
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .card-location {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  /* ── LIST VIEW CARD ── */
+  .garment-grid.list-view .garment-card {
+    display: grid;
+    grid-template-columns: 80px 1fr auto;
+    align-items: center;
+  }
+
+  .garment-grid.list-view .card-img-wrap {
+    aspect-ratio: 3/4;
+    width: 80px;
+    height: 100px;
+  }
+
+  .garment-grid.list-view .card-body {
+    padding: 0.75rem 1rem;
+  }
+
+  .garment-grid.list-view .card-footer {
+    border-top: none;
+    margin-top: 0;
+    padding: 0.75rem 1rem;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.4rem;
+  }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 5rem 2rem;
+    color: var(--muted);
+  }
+
+  .empty-state .empty-icon {
+    font-size: 3.5rem;
+    margin-bottom: 1rem;
+    opacity: 0.3;
+  }
+
+  .empty-state h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .empty-state p {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    margin-bottom: 1.5rem;
+  }
+
+  /* ── COLOR MAP ── */
+  .color-name-to-hex { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-content">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <p class="label">Fashion Intelligence Platform</p>
+      <h1>Inspiration Library</h1>
+      <div class="stats-bar">
+        <div class="stat">
+          <div class="stat-num">{{ total_count }}</div>
+          <div class="stat-label">Total</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">{{ classified_count }}</div>
+          <div class="stat-label">Classified</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">{{ result_count }}</div>
+          <div class="stat-label">Showing</div>
+        </div>
+      </div>
+    </div>
+    <a href="{% url 'upload' %}" class="btn btn-accent">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Upload Images
+    </a>
+  </div>
+
+  <!-- Search -->
+  <div class="search-area">
+    <form class="search-form" method="GET" action="{% url 'library' %}">
+      <div class="search-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" name="q" placeholder='Search — "embroidered neckline", "artisan market", "silk blend"…'
+               value="{{ search_query }}" autocomplete="off"/>
+      </div>
+      <!-- preserve active filters in search -->
+      {% for key, val in active_filters.items %}
+        <input type="hidden" name="{{ key }}" value="{{ val }}">
+      {% endfor %}
+      <button type="submit" class="btn btn-primary search-btn">Search</button>
+      {% if search_query or active_filters %}
+        <a href="{% url 'library' %}" class="btn btn-ghost">Clear All</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <!-- Active Filters -->
+  {% if active_filters %}
+  <div class="active-filters-bar">
+    <span class="label">Active:</span>
+    {% for key, val in active_filters.items %}
+      <a href="?{% for k, v in active_filters.items %}{% if k != key %}{{ k }}={{ v }}&{% endif %}{% endfor %}{% if search_query %}q={{ search_query }}{% endif %}"
+         class="active-filter-pill">
+        {{ key|title }}: {{ val }}
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Main layout -->
+  <div class="library-layout">
+
+    <!-- Sidebar Filters -->
+    <aside class="filters-sidebar">
+      <div class="filters-header">
+        <h3>Filters</h3>
+        {% if active_filters %}
+          <a href="{% url 'library' %}{% if search_query %}?q={{ search_query }}{% endif %}" class="clear-filters">Reset</a>
+        {% endif %}
+      </div>
+
+      {% if filter_options.garment_type %}
+      <div class="filter-group">
+        <div class="filter-group-title">Garment Type</div>
+        <div class="filter-options">
+          {% for val in filter_options.garment_type %}
+            <a href="?garment_type={{ val }}{% if search_query %}&q={{ search_query }}{% endif %}"
+               class="filter-chip {% if active_filters.garment_type == val %}active{% endif %}">{{ val }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if filter_options.style %}
+      <div class="filter-group">
+        <div class="filter-group-title">Style</div>
+        <div class="filter-options">
+          {% for val in filter_options.style %}
+            <a href="?style={{ val }}{% if search_query %}&q={{ search_query }}{% endif %}"
+               class="filter-chip {% if active_filters.style == val %}active{% endif %}">{{ val }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if filter_options.season %}
+      <div class="filter-group">
+        <div class="filter-group-title">Season</div>
+        <div class="filter-options">
+          {% for val in filter_options.season %}
+            <a href="?season={{ val }}{% if search_query %}&q={{ search_query }}{% endif %}"
+               class="filter-chip {% if active_filters.season == val %}active{% endif %}">{{ val }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if filter_options.occasion %}
+      <div class="filter-group">
+        <div class="filter-group-title">Occasion</div>
+        <div class="filter-options">
+          {% for val in filter_options.occasion %}
+            <a href="?occasion={{ val }}{% if search_query %}&q={{ search_query }}{% endif %}"
+               class="filter-chip {% if active_filters.occasion == val %}active{% endif %}">{{ val }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if filter_options.pattern %}
+      <div class="filter-group">
+        <div class="filter-group-title">Pattern</div>
+        <div class="filter-options">
+          {% for val in filter_options.pattern %}
+            <a href="?pattern={{ val }}{% if search_query %}&q={{ search_query }}{% endif %}"
+               class="filter-chip {% if active_filters.pattern == val %}active{% endif %}">{{ val }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if filter_options.continent %}
+      <div class="filter-group">
+        <div class="filter-group-title">Continent</div>
+        <div class="filter-options">
+          {% for val in filter_options.continent %}
+            <a href="?continent={{ val }}{% if search_query %}&q={{ search_query }}{% endif %}"
+               class="filter-chip {% if active_filters.continent == val %}active{% endif %}">{{ val }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if filter_options.country %}
+      <div class="filter-group">
+        <div class="filter-group-title">Country</div>
+        <div class="filter-options">
+          {% for val in filter_options.country %}
+            <a href="?country={{ val }}{% if search_query %}&q={{ search_query }}{% endif %}"
+               class="filter-chip {% if active_filters.country == val %}active{% endif %}">{{ val }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if filter_options.city %}
+      <div class="filter-group">
+        <div class="filter-group-title">City</div>
+        <div class="filter-options">
+          {% for val in filter_options.city %}
+            <a href="?city={{ val }}{% if search_query %}&q={{ search_query }}{% endif %}"
+               class="filter-chip {% if active_filters.city == val %}active{% endif %}">{{ val }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if filter_options.uploaded_by %}
+      <div class="filter-group">
+        <div class="filter-group-title">Designer</div>
+        <div class="filter-options">
+          {% for val in filter_options.uploaded_by %}
+            <a href="?uploaded_by={{ val }}{% if search_query %}&q={{ search_query }}{% endif %}"
+               class="filter-chip {% if active_filters.uploaded_by == val %}active{% endif %}">{{ val }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if not filter_options.garment_type and not filter_options.style %}
+      <div class="filter-group" style="text-align:center; padding: 2rem 1.2rem; color: var(--muted);">
+        <p style="font-family:'DM Mono',monospace; font-size:0.7rem; letter-spacing:0.05em;">Upload and classify images to see filters</p>
+      </div>
+      {% endif %}
+
+    </aside>
+
+    <!-- Grid Area -->
+    <main>
+      <div class="grid-header">
+        <span class="result-count">
+          {% if search_query or active_filters %}{{ result_count }} result{{ result_count|pluralize }}{% else %}{{ total_count }} garment{{ total_count|pluralize }}{% endif %}
+        </span>
+        <div class="view-toggle">
+          <button class="view-btn active" id="gridViewBtn" onclick="setView('grid')" title="Grid view">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+          </button>
+          <button class="view-btn" id="listViewBtn" onclick="setView('list')" title="List view">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="garment-grid" id="garmentGrid">
+        {% for g in garments %}
+        <a href="{% url 'detail' g.pk %}" class="garment-card">
+          <div class="card-img-wrap">
+            {% if g.image %}<img src="{{ g.image.url }}" alt="{{ g.garment_type|default:'Garment' }}" loading="lazy"/>
+            {% else %}<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--border);font-size:2rem;">✦</div>{% endif %}
+            {% if g.garment_type %}
+              <div class="card-badge">{{ g.garment_type }}</div>
+            {% elif not g.is_classified %}
+              <div class="card-badge card-unclassified">Unclassified</div>
+            {% endif %}
+          </div>
+          <div class="card-body">
+            <div class="card-type">
+              {% if g.garment_type %}{{ g.garment_type }}{% else %}Unclassified{% endif %}
+            </div>
+            <div class="card-style">{{ g.style|default:"—" }}</div>
+
+            {% if g.color_palette %}
+            <div class="card-colors">
+              {% for color in g.get_color_list %}
+                <span class="color-dot" style="background:{{ color|lower }}" title="{{ color }}"></span>
+              {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="card-footer">
+              <span class="card-location">
+                {% if g.city or g.country %}
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                  {{ g.city|default:g.country }}
+                {% else %}—{% endif %}
+              </span>
+              {% if g.season %}
+                <span class="tag tag-ai">{{ g.season }}</span>
+              {% endif %}
+            </div>
+          </div>
+        </a>
+        {% empty %}
+        <div class="empty-state">
+          <div class="empty-icon">✦</div>
+          <h2>No garments found</h2>
+          {% if search_query or active_filters %}
+            <p>Try adjusting your search or filters</p>
+            <a href="{% url 'library' %}" class="btn btn-ghost">Clear filters</a>
+          {% else %}
+            <p>Upload your first inspiration images to get started</p>
+            <a href="{% url 'upload' %}" class="btn btn-accent">Upload Images</a>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function setView(mode) {
+    const grid = document.getElementById('garmentGrid');
+    const gridBtn = document.getElementById('gridViewBtn');
+    const listBtn = document.getElementById('listViewBtn');
+    if (mode === 'list') {
+      grid.classList.add('list-view');
+      listBtn.classList.add('active');
+      gridBtn.classList.remove('active');
+    } else {
+      grid.classList.remove('list-view');
+      gridBtn.classList.add('active');
+      listBtn.classList.remove('active');
+    }
+    localStorage.setItem('garmentView', mode);
+  }
+
+  // Restore saved view preference
+  const savedView = localStorage.getItem('garmentView');
+  if (savedView) setView(savedView);
+</script>
+{% endblock %}

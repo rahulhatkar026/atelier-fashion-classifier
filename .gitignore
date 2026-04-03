@@ -1,0 +1,14 @@
+*.pyc
+__pycache__/
+*.pyo
+.env
+db.sqlite3
+media/
+staticfiles/
+.DS_Store
+*.egg-info/
+dist/
+build/
+eval/images/*
+!eval/images/.gitkeep
+eval/eval_results.json
